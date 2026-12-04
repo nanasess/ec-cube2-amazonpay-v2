@@ -16,6 +16,14 @@ class SC_Helper_AmazonPay
     const TEMPLATE_REALDIR = __DIR__.'/../../../templates';
     /** @var string[] */
     const HYPHEN = ['‐', '-', '‑', '⁃', '−', 'ｰ'];
+    /** @var array<string, string> 住所の必須項目と表示名 */
+    const REQUIRED_ADDRESS_FIELDS = [
+        'name' => '氏名',
+        'postalCode' => '郵便番号',
+        'stateOrRegion' => '都道府県',
+        'city' => '市区町村',
+        'addressLine1' => '住所',
+    ];
 
     /**
      * @var array{public_key_id:string, private_key:string, region:string, sandbox: bool}
@@ -164,7 +172,7 @@ class SC_Helper_AmazonPay
         $arrOrder['order_email'] = $buyer['buyer']['email'];
         $arrOrder['payment_id'] = self::PAYMENT_ID;
         $arrOrder['payment_method'] = self::PAYMENT_METHOD;
-        if (array_key_exists('billingAddress', $buyer)) {
+        if (!empty($buyer['billingAddress'])) {
             list($arrOrder['order_zip01'], $arrOrder['order_zip02']) = explode('-', $buyer['billingAddress']['postalCode']);
             $arrOrder['order_pref'] = self::convertToPrefId($buyer['billingAddress']['stateOrRegion']);
             $arrOrder['order_addr01'] = $buyer['billingAddress']['city'].$buyer['billingAddress']['addressLine1'];
@@ -190,7 +198,7 @@ class SC_Helper_AmazonPay
 
     public static function buyerToArrayOfShipping(array $buyer, array $arrShipping = []): array
     {
-        if (array_key_exists('shippingAddress', $buyer)) {
+        if (!empty($buyer['shippingAddress'])) {
             $arrShipping['shipping_name01'] = $buyer['shippingAddress']['name'];
             $arrShipping['shipping_name02'] = '';
 
@@ -210,7 +218,12 @@ class SC_Helper_AmazonPay
         return $arrShipping;
     }
 
-    public static function convertToPrefId(string $StateOrRegion): int
+    /**
+     * Amazon の stateOrRegion を都道府県 ID に変換する.
+     *
+     * @return int|null 対応する都道府県がない場合は null
+     */
+    public static function convertToPrefId(?string $StateOrRegion): ?int
     {
         $prefs = [
             'Hokkaido' => 1,
@@ -404,7 +417,76 @@ class SC_Helper_AmazonPay
             '沖縄' => 47
         ];
 
-        return $prefs[$StateOrRegion];
+        return $prefs[(string) $StateOrRegion] ?? null;
+    }
+
+    /**
+     * 会員登録・受注に必要な Amazon アカウントの情報のうち, 不足しているものを返す.
+     *
+     * 住所 (billingAddress / shippingAddress) は, 値がある場合だけ必須項目を確認する.
+     * 住所そのものがない場合は, 従来どおり住所なしで処理する.
+     *
+     * @param array{name?: ?string, email?: ?string, billingAddress?: ?array, shippingAddress?: ?array} $buyer
+     *
+     * @return string[] 不足している項目の表示名
+     */
+    public static function findMissingBuyerData(array $buyer): array
+    {
+        $missing = [];
+        if (self::isBlankValue($buyer['name'] ?? null)) {
+            $missing[] = '氏名';
+        }
+        if (self::isBlankValue($buyer['email'] ?? null)) {
+            $missing[] = 'メールアドレス';
+        }
+        foreach (['billingAddress' => '請求先住所', 'shippingAddress' => '配送先住所'] as $key => $label) {
+            if (empty($buyer[$key])) {
+                continue;
+            }
+            $address = $buyer[$key];
+            foreach (self::REQUIRED_ADDRESS_FIELDS as $field => $fieldLabel) {
+                if ($key === 'billingAddress' && $field === 'name') {
+                    // 請求先の氏名は使わない
+                    continue;
+                }
+                $value = $address[$field] ?? null;
+                if (self::isBlankValue($value)
+                    || ($field === 'stateOrRegion' && self::convertToPrefId($value) === null)) {
+                    $missing[] = $label.' ('.$fieldLabel.')';
+                }
+            }
+        }
+
+        return $missing;
+    }
+
+    /**
+     * 不足している情報があれば, 具体的なエラー画面を表示して終了する.
+     *
+     * @param array{name?: ?string, email?: ?string, billingAddress?: ?array, shippingAddress?: ?array} $buyer
+     * @param string $action 続けられない操作 (例: ログイン)
+     */
+    public static function verifyBuyerData(array $buyer, string $buyerId, string $action): void
+    {
+        $missing = self::findMissingBuyerData($buyer);
+        if (empty($missing)) {
+            return;
+        }
+        // 個人情報はログに残さず, buyerId と不足した項目名だけを記録する
+        self::log('Buyer data is missing: buyerId='.$buyerId.', fields='.implode(', ', $missing));
+
+        $message = 'Amazon アカウントに次の情報が登録されていないため、'.$action.'を続けられません。<br />'
+            .htmlspecialchars(implode('、', $missing), ENT_QUOTES, 'UTF-8').'<br />'
+            .'Amazon アカウントの情報を登録してから再度お試しいただくか、Amazon Pay 以外の方法をご利用ください。';
+        SC_Utils_Ex::sfDispSiteError(FREE_ERROR_MSG, '', true, $message);
+    }
+
+    /**
+     * @param mixed $value
+     */
+    private static function isBlankValue($value): bool
+    {
+        return !is_string($value) || trim($value) === '';
     }
 
     public static function log($message): void
@@ -497,12 +579,14 @@ class SC_Helper_AmazonPay
 
     public function registerCustomer(array $buyer, string $buyer_id): void
     {
+        self::verifyBuyerData($buyer, $buyer_id, 'Amazon アカウントでのログイン');
+
         $objQuery = SC_Query_Ex::getSingletonInstance();
         $arrCustomer = [];
         $arrCustomer['name01'] = $buyer['name'];
         $arrCustomer['name02'] = '　';
         $arrCustomer['email'] = $buyer['email'];
-        if (array_key_exists('billingAddress', $buyer)) {
+        if (!empty($buyer['billingAddress'])) {
             list($arrCustomer['zip01'], $arrCustomer['zip02']) = explode('-', $buyer['billingAddress']['postalCode']);
             $arrCustomer['pref'] = self::convertToPrefId($buyer['billingAddress']['stateOrRegion']);
             $arrCustomer['addr01'] = $buyer['billingAddress']['city'].$buyer['billingAddress']['addressLine1'];
@@ -529,7 +613,7 @@ class SC_Helper_AmazonPay
 
         $arrOtherDeliv = $objQuery->getRow('*', 'dtb_other_deliv', 'customer_id = ? AND amazonpay_shipping_address_flg = ?', [$arrCustomer['customer_id'], 1]);
 
-        if (array_key_exists('shippingAddress', $buyer)) {
+        if (!empty($buyer['shippingAddress'])) {
             $arrOtherDeliv['name01'] = $buyer['shippingAddress']['name'];
             $arrOtherDeliv['name02'] = '';
 
