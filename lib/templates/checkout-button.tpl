@@ -12,7 +12,7 @@
      buttonColor: 'Gold',
      // configure Create Checkout Session request
      createCheckoutSessionConfig: {
-         payloadJSON: '<!--{$payload|json_encode}-->', // string generated in step 2
+         payloadJSON: '<!--{$payload|json_encode:$smarty.const.JSON_UNESCAPED_SLASHES|escape:"javascript" nofilter}-->', // string generated in step 2
          signature: '<!--{$signature}-->',
          publicKeyId: '<!--{$smarty.env.AMAZONPAY_PUBLIC_KEY_ID|h}-->'
      }
