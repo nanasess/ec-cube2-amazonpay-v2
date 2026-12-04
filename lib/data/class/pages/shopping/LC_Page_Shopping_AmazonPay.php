@@ -62,6 +62,12 @@ class LC_Page_Shopping_AmazonPay extends LC_Page_Cart_Ex
                 try {
                     $arrBuyer = $objAmazonPay->getCheckoutSession($checkoutSessionId);
                     SC_Helper_AmazonPay::log('buyer: '.print_r($arrBuyer, true));
+                    SC_Helper_AmazonPay::verifyBuyerData([
+                        'name' => $arrBuyer['buyer']['name'] ?? null,
+                        'email' => $arrBuyer['buyer']['email'] ?? null,
+                        'billingAddress' => $arrBuyer['billingAddress'] ?? null,
+                        'shippingAddress' => $arrBuyer['shippingAddress'] ?? null,
+                    ], (string) ($arrBuyer['buyer']['buyerId'] ?? ''), 'Amazon Pay でのお支払い');
                     $arrOrder = SC_Helper_AmazonPay::buyerToArrayOfOrder($arrBuyer, ['memo04' => $checkoutSessionId]);
                     $arrOrder['update_date'] = 'CURRENT_TIMESTAMP'; // XXX null になってしまう場合がある
                     $arrShippings = SC_Helper_AmazonPay::buyerToArrayOfShipping($arrBuyer);
