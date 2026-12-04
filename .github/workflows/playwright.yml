@@ -4,8 +4,8 @@ on:
     branches:
       - main
       - 'develop/**'
-  pull_request_target:
-    types: [labeled]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
 
 jobs:
   test:
