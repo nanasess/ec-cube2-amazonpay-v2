@@ -30,8 +30,8 @@ jobs:
       timeout-minutes: 15
       run: |
         until curl -sfk -o /dev/null https://localhost:4430/; do
-          if [ -n "$(docker compose ps -a --status exited -q ec-cube)" ]; then
-            echo "ec-cube container exited"
+          if [ -n "$(docker compose ps -a --status exited -q)" ]; then
+            echo "a container exited"
             exit 1
           fi
           sleep 10
