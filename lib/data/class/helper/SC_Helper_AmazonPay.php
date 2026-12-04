@@ -16,12 +16,16 @@ class SC_Helper_AmazonPay
     const TEMPLATE_REALDIR = __DIR__.'/../../../templates';
     /** @var string[] */
     const HYPHEN = ['‐', '-', '‑', '⁃', '−', 'ｰ'];
-    /** @var array<string, string> 住所の必須項目と表示名 */
+    /**
+     * @var array<string, string> 住所の必須項目と表示名
+     *
+     * 日本の Amazon Pay では市区町村も addressLine1 に入り, city は null で返る.
+     * そのため city は必須にせず, 住所 (city + addressLine1) が空の場合だけ不足とする.
+     */
     const REQUIRED_ADDRESS_FIELDS = [
         'name' => '氏名',
         'postalCode' => '郵便番号',
         'stateOrRegion' => '都道府県',
-        'city' => '市区町村',
         'addressLine1' => '住所',
     ];
 
@@ -450,6 +454,10 @@ class SC_Helper_AmazonPay
                     continue;
                 }
                 $value = $address[$field] ?? null;
+                if ($field === 'addressLine1') {
+                    // 住所は city と addressLine1 をつなげて使う
+                    $value = ($address['city'] ?? '').($address['addressLine1'] ?? '');
+                }
                 if (self::isBlankValue($value)
                     || ($field === 'stateOrRegion' && self::convertToPrefId($value) === null)) {
                     $missing[] = $label.' ('.$fieldLabel.')';
