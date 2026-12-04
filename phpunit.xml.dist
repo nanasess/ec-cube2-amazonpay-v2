@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PHPUnit 9 (PHP 7.4) と 10 以降の両方で読めるよう, 最小限の設定にしている -->
+<phpunit bootstrap="tests/Unit/bootstrap.php" colors="true" failOnWarning="true">
+    <testsuites>
+        <testsuite name="unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>

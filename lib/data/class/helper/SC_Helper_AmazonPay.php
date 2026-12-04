@@ -183,10 +183,7 @@ class SC_Helper_AmazonPay
             $arrOrder['order_pref'] = self::convertToPrefId($buyer['billingAddress']['stateOrRegion']);
             list($arrOrder['order_addr01'], $arrOrder['order_addr02'], $arrOrder['order_company_name']) = self::convertAddressLines($buyer['billingAddress']);
             if (array_key_exists('phoneNumber', $buyer['billingAddress']) && !empty($buyer['billingAddress']['phoneNumber'])) {
-                $phone = str_replace(self::HYPHEN, '', $buyer['billingAddress']['phoneNumber']);
-                $plus = '';
-                list($arrOrder['order_tel01'], $arrOrder['order_tel02'], $arrOrder['order_tel03'], $plus) = str_split($phone, 4);
-                $arrOrder['order_tel03'] .= $plus;
+                list($arrOrder['order_tel01'], $arrOrder['order_tel02'], $arrOrder['order_tel03']) = self::splitPhoneNumber($buyer['billingAddress']['phoneNumber']);
             }
         }
         $arrOrder['memo07'] = $buyer['paymentPreferences'][0]['paymentDescriptor'];
@@ -210,10 +207,7 @@ class SC_Helper_AmazonPay
             $arrShipping['shipping_pref'] = self::convertToPrefId($buyer['shippingAddress']['stateOrRegion']);
             list($arrShipping['shipping_addr01'], $arrShipping['shipping_addr02'], $arrShipping['shipping_company_name']) = self::convertAddressLines($buyer['shippingAddress']);
             if (array_key_exists('phoneNumber', $buyer['shippingAddress']) && !empty($buyer['shippingAddress']['phoneNumber'])) {
-                $phone = str_replace(self::HYPHEN, '', $buyer['shippingAddress']['phoneNumber']);
-                $plus = '';
-                list($arrShipping['shipping_tel01'], $arrShipping['shipping_tel02'], $arrShipping['shipping_tel03'], $plus) = str_split($phone, 4);
-                $arrShipping['shipping_tel03'] .= $plus;
+                list($arrShipping['shipping_tel01'], $arrShipping['shipping_tel02'], $arrShipping['shipping_tel03']) = self::splitPhoneNumber($buyer['shippingAddress']['phoneNumber']);
             }
         }
 
@@ -506,6 +500,18 @@ class SC_Helper_AmazonPay
     }
 
     /**
+     * 電話番号を 4 桁ずつ 3 つに分ける. 12 桁を越える分 (国番号付き等) は 3 つ目に足す.
+     *
+     * @return array{0: string, 1: string, 2: string}
+     */
+    public static function splitPhoneNumber(string $phoneNumber): array
+    {
+        $parts = str_split(str_replace(self::HYPHEN, '', $phoneNumber), 4);
+
+        return [$parts[0] ?? '', $parts[1] ?? '', implode('', array_slice($parts, 2))];
+    }
+
+    /**
      * addressLine1〜3 を住所1・住所2・会社名 (addr01, addr02, company_name) に振り分ける.
      *
      * addressLine1 が空の場合は, 値のある行を住所1 に詰める. city は使わない.
@@ -637,10 +643,7 @@ class SC_Helper_AmazonPay
             $arrCustomer['pref'] = self::convertToPrefId($buyer['billingAddress']['stateOrRegion']);
             list($arrCustomer['addr01'], $arrCustomer['addr02'], $arrCustomer['company_name']) = self::convertAddressLines($buyer['billingAddress']);
             if (array_key_exists('phoneNumber', $buyer['billingAddress']) && !empty($buyer['billingAddress']['phoneNumber'])) {
-                $phone = str_replace(self::HYPHEN, '', $buyer['billingAddress']['phoneNumber']);
-                $plus = '';
-                list($arrCustomer['tel01'], $arrCustomer['tel02'], $arrCustomer['tel03'], $plus) = str_split($phone, 4);
-                $arrCustomer['tel03'] .= $plus;
+                list($arrCustomer['tel01'], $arrCustomer['tel02'], $arrCustomer['tel03']) = self::splitPhoneNumber($buyer['billingAddress']['phoneNumber']);
             }
         }
         $arrCustomer['amazonpay_buyer_id'] = $buyer_id;
@@ -665,10 +668,7 @@ class SC_Helper_AmazonPay
             $arrOtherDeliv['pref'] = self::convertToPrefId($buyer['shippingAddress']['stateOrRegion']);
             list($arrOtherDeliv['addr01'], $arrOtherDeliv['addr02'], $arrOtherDeliv['company_name']) = self::convertAddressLines($buyer['shippingAddress']);
             if (array_key_exists('phoneNumber', $buyer['shippingAddress']) && !empty($buyer['shippingAddress']['phoneNumber'])) {
-                $phone = str_replace(self::HYPHEN, '', $buyer['shippingAddress']['phoneNumber']);
-                $plus = '';
-                list($arrOtherDeliv['tel01'], $arrOtherDeliv['tel02'], $arrOtherDeliv['tel03'], $plus) = str_split($phone, 4);
-                $arrOtherDeliv['tel03'] .= $plus;
+                list($arrOtherDeliv['tel01'], $arrOtherDeliv['tel02'], $arrOtherDeliv['tel03']) = self::splitPhoneNumber($buyer['shippingAddress']['phoneNumber']);
             }
         }
         $arrOtherDeliv['amazonpay_shipping_address_flg'] = 1;
