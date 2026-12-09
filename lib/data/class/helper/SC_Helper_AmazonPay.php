@@ -420,13 +420,17 @@ class SC_Helper_AmazonPay
      * 会員登録・受注に必要な Amazon アカウントの情報のうち, 不足しているものを返す.
      *
      * 住所 (billingAddress / shippingAddress) は, 値がある場合だけ必須項目を確認する.
-     * 住所そのものがない場合は, 従来どおり住所なしで処理する.
+     * $requireBillingAddress が true のときは, 請求先住所そのものがない場合も不足として扱う.
+     * 会員登録 (Amazon でログイン) では請求先住所が会員の住所になるため, 必ず true にする.
+     * false にしたまま住所なしで会員を登録すると, Amazon Pay 以外のお支払い方法で
+     * 住所なしの注文が完了してしまう.
      *
      * @param array{name?: ?string, email?: ?string, billingAddress?: ?array, shippingAddress?: ?array} $buyer
+     * @param bool $requireBillingAddress 請求先住所そのものがない場合も不足として扱うか
      *
      * @return string[] 不足している項目の表示名
      */
-    public static function findMissingBuyerData(array $buyer): array
+    public static function findMissingBuyerData(array $buyer, bool $requireBillingAddress = false): array
     {
         $missing = [];
         if (self::isBlankValue($buyer['name'] ?? null)) {
@@ -437,6 +441,9 @@ class SC_Helper_AmazonPay
         }
         foreach (['billingAddress' => '請求先住所', 'shippingAddress' => '配送先住所'] as $key => $label) {
             if (empty($buyer[$key])) {
+                if ($key === 'billingAddress' && $requireBillingAddress) {
+                    $missing[] = $label;
+                }
                 continue;
             }
             $address = $buyer[$key];
@@ -466,10 +473,11 @@ class SC_Helper_AmazonPay
      *
      * @param array{name?: ?string, email?: ?string, billingAddress?: ?array, shippingAddress?: ?array} $buyer
      * @param string $action 続けられない操作 (例: ログイン)
+     * @param bool $requireBillingAddress 請求先住所そのものがない場合も不足として扱うか
      */
-    public static function verifyBuyerData(array $buyer, string $buyerId, string $action): void
+    public static function verifyBuyerData(array $buyer, string $buyerId, string $action, bool $requireBillingAddress = false): void
     {
-        $missing = self::findMissingBuyerData($buyer);
+        $missing = self::findMissingBuyerData($buyer, $requireBillingAddress);
         if (empty($missing)) {
             return;
         }
@@ -631,7 +639,8 @@ class SC_Helper_AmazonPay
 
     public function registerCustomer(array $buyer, string $buyer_id): void
     {
-        self::verifyBuyerData($buyer, $buyer_id, 'Amazon アカウントでのログイン');
+        // 請求先住所が会員の住所になるため, 住所のないアカウントではログインさせない
+        self::verifyBuyerData($buyer, $buyer_id, 'Amazon アカウントでのログイン', true);
 
         $objQuery = SC_Query_Ex::getSingletonInstance();
         $arrCustomer = [];
