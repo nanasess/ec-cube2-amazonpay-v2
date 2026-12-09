@@ -1,0 +1,34 @@
+name: PHPUnit
+on:
+  push:
+    branches:
+      - main
+      - 'develop/**'
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # PHP 7.4 / 8.1 は PHPUnit 9, 8.4 以降は PHPUnit 13 で動く
+        php: ['7.4', '8.1', '8.3', '8.5']
+    steps:
+    - uses: actions/checkout@v7
+    - uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ matrix.php }}
+        coverage: none
+        tools: composer
+      env:
+        # require-dev の ec-cube/ec-cube2 (VCS リポジトリ) を API 経由で取得するため
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Install dependencies
+      run: composer install --no-interaction --no-progress --prefer-dist
+    - name: Run PHPUnit
+      run: vendor/bin/phpunit
