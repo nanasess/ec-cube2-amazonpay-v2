@@ -234,6 +234,62 @@ class SC_Helper_AmazonPayTest extends TestCase
         }
     }
 
+    public static function missingBillingAddressProvider(): array
+    {
+        return [
+            '請求先住所が null' => [self::buyer(['billingAddress' => null])],
+            '請求先住所のキーなし' => [['name' => '購入者 太郎', 'email' => 'buyer@example.com']],
+            '請求先住所が空配列' => [self::buyer(['billingAddress' => []])],
+        ];
+    }
+
+    /**
+     * 会員登録 (Amazon でログイン) では, 請求先住所そのものがない場合も不足として扱う.
+     *
+     * @dataProvider missingBillingAddressProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('missingBillingAddressProvider')]
+    public function testFindMissingBuyerDataRequiresBillingAddress(array $buyer): void
+    {
+        $this->assertSame(['請求先住所'], SC_Helper_AmazonPay::findMissingBuyerData($buyer, true));
+    }
+
+    public function testFindMissingBuyerDataRequiresOnlyBillingAddress(): void
+    {
+        // 請求先住所があれば, 配送先住所がなくても不足にしない
+        $this->assertSame([], SC_Helper_AmazonPay::findMissingBuyerData(self::buyer(['shippingAddress' => null]), true));
+        // 請求先住所の項目の確認は, 必須にしない場合と同じ
+        $this->assertSame(
+            ['請求先住所 (郵便番号)'],
+            SC_Helper_AmazonPay::findMissingBuyerData(self::buyer(['billingAddress' => self::address(['postalCode' => ''])]), true)
+        );
+    }
+
+    /**
+     * 住所のない Amazon アカウントでは会員を登録せず, エラー画面を表示する (aka-bane/aka-bane.com#273).
+     *
+     * 住所のない会員が登録されると, Amazon Pay 以外のお支払い方法で住所なし・送料 0 円の注文が完了してしまう.
+     * 確認は DB に触る前に行うため, DB なしで確かめられる (確認が外れると SC_Query_Ex がなく Error になる).
+     *
+     * @dataProvider missingBillingAddressProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('missingBillingAddressProvider')]
+    public function testRegisterCustomerRejectsBuyerWithoutBillingAddress(array $buyer): void
+    {
+        $objAmazonPay = new SC_Helper_AmazonPay();
+
+        try {
+            $objAmazonPay->registerCustomer($buyer, 'amzn1.account.TEST');
+            $this->fail('エラー画面が表示されていない');
+        } catch (SiteErrorException $e) {
+            $this->assertSame(FREE_ERROR_MSG, $e->getCode());
+            $this->assertStringContainsString('Amazon アカウントでのログインを続けられません', $e->getMessage());
+            $this->assertStringContainsString('請求先住所', $e->getMessage());
+        }
+
+        $this->assertSame(['Buyer data is missing: buyerId=amzn1.account.TEST, fields=請求先住所'], GC_Utils_Ex::$logs);
+    }
+
     public function testBuyerToArrayOfShipping(): void
     {
         $arrShipping = SC_Helper_AmazonPay::buyerToArrayOfShipping([
