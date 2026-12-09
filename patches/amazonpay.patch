@@ -340,6 +340,18 @@ index d3c3fef..da1a286 100644
              </ul>
          </section>
  
+diff --git a/data/class/SC_View.php b/data/class/SC_View.php
+index 630fcf1..fffea9e 100644
+--- a/data/class/SC_View.php
++++ b/data/class/SC_View.php
+@@ -81,6 +81,7 @@ class SC_View
+         $this->_smarty->registerPlugin('modifier', 'preg_match', 'preg_match');
+         $this->_smarty->registerPlugin('modifier', 'unserialize', 'unserialize');
+         $this->_smarty->registerPlugin('modifier', 'realpath', 'realpath');
++        $this->_smarty->registerPlugin('modifier', 'constant', 'constant');
+         // XXX register_function で登録すると if で使用できないのではないか？
+         $this->_smarty->registerPlugin('function', 'sfIsHTTPS', ['SC_Utils_Ex', 'sfIsHTTPS']);
+         $this->_smarty->registerPlugin('function', 'sfSetErrorStyle', ['SC_Utils_Ex', 'sfSetErrorStyle']);
 diff --git a/data/class/pages/admin/order/LC_Page_Admin_Order_Edit.php b/data/class/pages/admin/order/LC_Page_Admin_Order_Edit.php
 index 4b70c1a..4b03153 100644
 --- a/data/class/pages/admin/order/LC_Page_Admin_Order_Edit.php
