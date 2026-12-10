@@ -9,6 +9,9 @@ const password = process.env.SANDBOX_NOADDRESS_BUYER_PASSWORD;
 test.skip(!account || !password, 'SANDBOX_NOADDRESS_BUYER_ACCOUNT / SANDBOX_NOADDRESS_BUYER_PASSWORD が設定されていない');
 // Amazon の画面の読み込みを待つため, 既定の 30 秒より長くする
 test.describe.configure({ timeout: 120000 });
+// リポジトリは公開で, playwright-report は誰でもダウンロードできる.
+// trace は fill() に入れたパスワードを平文で残し, video と screenshot には Amazon アカウントの情報が映るので, 記録しない.
+test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 
 /**
  * 会員の件数を数える. CI と同じ PostgreSQL のコンテナ (docker-compose.pgsql.yml) を前提にする.
@@ -75,7 +78,11 @@ test('住所のない Amazon アカウントではカートの Amazon Pay ボタ
   await page.waitForURL((url) => url.hostname !== 'localhost', { timeout: 60000 });
   await page.waitForLoadState('load');
   await page.waitForTimeout(10000);
-  await test.info().attach('amazon-checkout', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+  // どの画面で止まったかを見るため, URL のパスと見出しだけをログに出す (メールアドレスは伏せる)
+  const headings = (await page.getByRole('heading').allInnerTexts())
+    .map((text) => text.replace(/\S+@\S+/g, '***').trim())
+    .filter((text) => text !== '');
+  console.log(`Amazon checkout: ${new URL(page.url()).hostname}${new URL(page.url()).pathname} headings=${JSON.stringify(headings)}`);
   await expect(page).not.toHaveURL(/^https:\/\/localhost:4430\//);
   expect(countCustomers()).toBe(before);
 });
