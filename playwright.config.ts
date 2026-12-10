@@ -38,9 +38,13 @@ const config: PlaywrightTestConfig = {
     /* Base URL to use in actions like `await page.goto('/')`. */
     // baseURL: 'http://localhost:3000',
 
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry',
-    video: 'on-first-retry',
+    /*
+     * Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer
+     * CI では記録しない. リポジトリは公開で, playwright-report の artifact は誰でもダウンロードできる.
+     * trace は fill() に入れたパスワードやページの内容を平文で残し, video には Amazon アカウントの画面が映る.
+     */
+    trace: process.env.CI ? 'off' : 'on-first-retry',
+    video: process.env.CI ? 'off' : 'on-first-retry',
     contextOptions: {
       ignoreHTTPSErrors: true,
     }

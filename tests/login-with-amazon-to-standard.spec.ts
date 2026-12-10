@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { signInToAmazon } from './amazon';
 
 test('login with amazonpay', async ({ page }) => {
   await page.goto('https://localhost:4430/');
@@ -7,9 +8,7 @@ test('login with amazonpay', async ({ page }) => {
   await page.getByRole('link', { name: 'カゴに入れる' }).click();
   await page.getByRole('button', { name: '購入手続きへ' }).click();
   await page.locator('.amazonpay-button-view1').click();
-  await page.getByLabel('Eメールアドレス').fill(process.env.SANDBOX_BUYER_ACCOUNT);
-  await page.getByLabel('パスワード').fill(process.env.SANDBOX_BUYER_PASSWORD);
-  await page.getByRole('button', { name: 'ログイン' }).click();
+  await signInToAmazon(page, process.env.SANDBOX_BUYER_ACCOUNT as string, process.env.SANDBOX_BUYER_PASSWORD as string);
   // await expect(page.locator('.secure-signin')).toHaveText('Amazonアカウントでログインしています');
   // await page.locator('input[type="submit"]').first().click();
   await page.getByText('追加登録住所').click();
