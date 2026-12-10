@@ -74,38 +74,15 @@ test('住所のない Amazon アカウントではカートの Amazon Pay ボタ
   await page.locator('.amazonpay-button-view1').first().click();
   await signInToAmazon(page);
 
-  // 支払い方法がないので, Amazon 側で止まり, お店には戻ってこない
-  await page.waitForURL((url) => url.hostname !== 'localhost', { timeout: 60000 });
-  await page.waitForLoadState('load');
-  await page.waitForTimeout(10000);
-  // どの画面で止まったかを見るため, URL のパスと見出しだけをログに出す (メールアドレスは伏せる)
-  const headings = (await page.getByRole('heading').allInnerTexts())
-    .map((text) => text.replace(/\S+@\S+/g, '***').trim())
-    .filter((text) => text !== '');
-  console.log(`Amazon checkout: ${new URL(page.url()).hostname}${new URL(page.url()).pathname} headings=${JSON.stringify(headings)}`);
-  await expect(page).not.toHaveURL(/^https:\/\/localhost:4430\//);
+  // 住所と支払い方法がないので, Amazon のチェックアウト画面が住所の登録を求める
+  await page.waitForURL(/^https:\/\/payments\.amazon\.co\.jp\/checkout/, { timeout: 60000 });
+  await expect(page.getByText('住所を追加').first()).toBeVisible({ timeout: 30000 });
 
-  // 住所がないので, Amazon は住所の登録を求める
-  await expect(page.getByText('住所を追加').first()).toBeVisible();
-
-  // 続行のボタンを押せるかをログに出す. 押せる場合は押して, お店に戻らないことを確かめる
-  const buttons = page.getByRole('button');
-  const states: string[] = [];
-  for (let i = 0; i < await buttons.count(); i++) {
-    const button = buttons.nth(i);
-    if (!(await button.isVisible())) {
-      continue;
-    }
-    const name = (await button.innerText()).replace(/\S+@\S+/g, '***').replace(/\s+/g, ' ').trim();
-    states.push(`${name}:${(await button.isEnabled()) ? 'enabled' : 'disabled'}`);
-  }
-  console.log(`Amazon checkout buttons: ${JSON.stringify(states)}`);
-  const proceed = page.getByRole('button', { name: /続行|次へ|注文/ });
-  if (await proceed.count() > 0 && await proceed.first().isEnabled()) {
-    await proceed.first().click();
-    await page.waitForTimeout(15000);
-    console.log(`Amazon checkout after proceed: ${new URL(page.url()).hostname}${new URL(page.url()).pathname}`);
-    await expect(page).not.toHaveURL(/^https:\/\/localhost:4430\//);
-  }
+  // 続行を押しても Amazon 側で止まり, お店には戻ってこない
+  const proceed = page.getByRole('button', { name: /続行|次へ|注文/ }).first();
+  await expect(proceed).toBeEnabled();
+  await proceed.click();
+  await page.waitForTimeout(15000);
+  await expect(page).toHaveURL(/^https:\/\/payments\.amazon\.co\.jp\/checkout/);
   expect(countCustomers()).toBe(before);
 });
