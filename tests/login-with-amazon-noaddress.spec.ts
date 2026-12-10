@@ -84,5 +84,29 @@ test('住所のない Amazon アカウントではカートの Amazon Pay ボタ
     .filter((text) => text !== '');
   console.log(`Amazon checkout: ${new URL(page.url()).hostname}${new URL(page.url()).pathname} headings=${JSON.stringify(headings)}`);
   await expect(page).not.toHaveURL(/^https:\/\/localhost:4430\//);
+
+  // 支払い方法の欄に何が出ているか, 次へ を押せるかをログに出す (メールアドレスは伏せる)
+  const lines = (await page.locator('body').innerText())
+    .split('\n')
+    .map((line) => line.replace(/\S+@\S+/g, '***').trim())
+    .filter((line) => /支払|カード|追加|登録|エラー|できません/.test(line))
+    .slice(0, 20);
+  const next = page.getByRole('button', { name: '次へ' });
+  const nextCount = await next.count();
+  const nextEnabled = nextCount > 0 ? await next.first().isEnabled() : false;
+  console.log(`Amazon checkout: next=${nextCount} enabled=${nextEnabled} lines=${JSON.stringify(lines)}`);
+
+  // 次へ を押せても, お店に戻らず会員も作られないことを確かめる
+  if (nextEnabled) {
+    await next.first().click();
+    await page.waitForTimeout(15000);
+    const after = (await page.locator('body').innerText())
+      .split('\n')
+      .map((line) => line.replace(/\S+@\S+/g, '***').trim())
+      .filter((line) => /支払|カード|追加|登録|エラー|できません/.test(line))
+      .slice(0, 20);
+    console.log(`Amazon checkout after next: ${new URL(page.url()).hostname}${new URL(page.url()).pathname} lines=${JSON.stringify(after)}`);
+    await expect(page).not.toHaveURL(/^https:\/\/localhost:4430\//);
+  }
   expect(countCustomers()).toBe(before);
 });
