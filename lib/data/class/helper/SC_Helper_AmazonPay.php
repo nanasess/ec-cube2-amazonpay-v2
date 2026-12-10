@@ -623,12 +623,49 @@ class SC_Helper_AmazonPay
         return $signature;
     }
 
+    /**
+     * buyerToken から購入者の情報を取得する.
+     *
+     * 取得できなかった場合は空の配列を返す. 呼び出し側は空ならログインエラーを表示する.
+     */
     public function getBuyer(string $buyerToken): array
     {
         $client = new Client($this->amazonpayConfig);
         $result = $client->getBuyer($buyerToken);
 
-        return json_decode($result['response'], true);
+        return self::parseBuyerResponse($result);
+    }
+
+    /**
+     * getBuyer API の応答を確かめ, 購入者の情報を返す.
+     *
+     * 不正・期限切れの buyerToken ではエラーの JSON (reasonCode, message) が返る.
+     * これをそのまま返すと, 空でないため呼び出し側の empty() を通り抜け,
+     * buyerId のない購入者として扱われてしまう. HTTP 200 以外の応答と,
+     * buyerId と email のない応答は, 取得できなかったものとして空の配列を返す.
+     *
+     * @param array{status?: int, response?: string} $result Client::getBuyer() の戻り値
+     */
+    public static function parseBuyerResponse(array $result): array
+    {
+        $status = $result['status'] ?? null;
+        $response = json_decode((string) ($result['response'] ?? ''), true);
+
+        if ($status !== 200) {
+            // 個人情報は含まれないが, 応答全体ではなく理由のコードだけを記録する
+            $reasonCode = is_array($response) && is_string($response['reasonCode'] ?? null) ? $response['reasonCode'] : '';
+            self::log('Failed to get buyer: status='.var_export($status, true).', reasonCode='.$reasonCode);
+
+            return [];
+        }
+
+        if (!is_array($response) || self::isBlankValue($response['buyerId'] ?? null) || self::isBlankValue($response['email'] ?? null)) {
+            self::log('Failed to get buyer: buyerId or email is missing');
+
+            return [];
+        }
+
+        return $response;
     }
 
     public function findCustomer(string $buyer_id, string $email): ?array

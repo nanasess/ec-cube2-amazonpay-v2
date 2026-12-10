@@ -290,6 +290,50 @@ class SC_Helper_AmazonPayTest extends TestCase
         $this->assertSame(['Buyer data is missing: buyerId=amzn1.account.TEST, fields=請求先住所'], GC_Utils_Ex::$logs);
     }
 
+    public function testParseBuyerResponseReturnsBuyer(): void
+    {
+        $buyer = self::buyer();
+
+        $this->assertSame($buyer, SC_Helper_AmazonPay::parseBuyerResponse([
+            'status' => 200,
+            'response' => json_encode($buyer),
+        ]));
+        $this->assertSame([], GC_Utils_Ex::$logs);
+    }
+
+    /**
+     * 不正な buyerToken (本番で buyerToken が URL に 2 重に付いた例) では, エラーの JSON が返る.
+     * 空の配列を返さないと, 呼び出し側が buyerId のない購入者で registerCustomer() を呼び TypeError になる.
+     */
+    public function testParseBuyerResponseReturnsEmptyOnError(): void
+    {
+        $this->assertSame([], SC_Helper_AmazonPay::parseBuyerResponse([
+            'status' => 400,
+            'response' => json_encode(['reasonCode' => 'InvalidParameterValue', 'message' => 'The value provided for buyerToken is invalid.']),
+        ]));
+        $this->assertSame(['Failed to get buyer: status=400, reasonCode=InvalidParameterValue'], GC_Utils_Ex::$logs);
+    }
+
+    public static function incompleteBuyerResponseProvider(): array
+    {
+        return [
+            'buyerId なし' => [json_encode(['email' => 'buyer@example.com'])],
+            'email なし' => [json_encode(['buyerId' => 'amzn1.account.TEST'])],
+            'buyerId が null' => [json_encode(['buyerId' => null, 'email' => 'buyer@example.com'])],
+            'JSON でない' => ['<html></html>'],
+        ];
+    }
+
+    /**
+     * @dataProvider incompleteBuyerResponseProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('incompleteBuyerResponseProvider')]
+    public function testParseBuyerResponseReturnsEmptyWithoutBuyerIdOrEmail(string $response): void
+    {
+        $this->assertSame([], SC_Helper_AmazonPay::parseBuyerResponse(['status' => 200, 'response' => $response]));
+        $this->assertSame(['Failed to get buyer: buyerId or email is missing'], GC_Utils_Ex::$logs);
+    }
+
     public function testBuyerToArrayOfShipping(): void
     {
         $arrShipping = SC_Helper_AmazonPay::buyerToArrayOfShipping([
