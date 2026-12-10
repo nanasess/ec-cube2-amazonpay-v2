@@ -637,14 +637,36 @@ class SC_Helper_AmazonPay
     /**
      * buyerToken から購入者の情報を取得する.
      *
-     * 取得できなかった場合は空の配列を返す. 呼び出し側は空ならログインエラーを表示する.
+     * 取得できなかった場合はエラー画面を表示する (verifyBuyerResponse()).
      */
     public function getBuyer(string $buyerToken): array
     {
         $client = new Client($this->amazonpayConfig);
         $result = $client->getBuyer($buyerToken);
 
-        return self::parseBuyerResponse($result);
+        return self::verifyBuyerResponse($result);
+    }
+
+    /**
+     * getBuyer API の応答から購入者の情報を返す. 取得できなかった場合はエラー画面を表示する.
+     *
+     * 呼び出し側 (パッチ) は空の配列で SITE_LOGIN_ERROR (メールアドレスもしくはパスワードが正しくありません)
+     * を表示するが, Amazon アカウントでのログインには合わないため, ここで理由に合った案内を表示する.
+     * getBuyer が失敗する原因は住所だけとは限らないので (Amazon アカウントの住所が別のアカウントに
+     * 紐付いている例があった), 住所の確認を促すにとどめる.
+     *
+     * @param array{status?: int, response?: string, request_id?: string} $result Client::getBuyer() の戻り値
+     */
+    public static function verifyBuyerResponse(array $result): array
+    {
+        $buyer = self::parseBuyerResponse($result);
+        if (empty($buyer)) {
+            $message = 'Amazon アカウントの情報を取得できなかったため、Amazon アカウントでのログインを続けられません。<br />'
+                .'Amazon アカウントに登録されている住所をご確認のうえ再度お試しいただくか、Amazon Pay 以外の方法をご利用ください。';
+            SC_Utils_Ex::sfDispSiteError(FREE_ERROR_MSG, '', true, $message);
+        }
+
+        return $buyer;
     }
 
     /**
