@@ -6,15 +6,37 @@ updates:
       interval: "weekly"
     allow:
       - dependency-type: "all"
+    # 公開直後のリリース (乗っ取られたパッケージ等) をすぐに取り込まない
+    cooldown:
+      default-days: 5
+    # 更新を 1 つの PR にまとめる
+    groups:
+      composer:
+        patterns:
+          - "*"
 
   # GitHub アクションの依存関係を維持する
+  # ワークフローの uses: はコミットの SHA に固定し、コメントにタグを残している。
+  # Dependabot は SHA とコメントを一緒に更新する
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 5
+    groups:
+      github-actions:
+        patterns:
+          - "*"
 
   # npm の依存関係を維持する
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 5
+    groups:
+      npm:
+        patterns:
+          - "*"
