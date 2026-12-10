@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { signInToAmazon } from './amazon';
 
 test('homepage has Playwright in title and get started link linking to the intro page', async ({ page }) => {
   await page.goto('https://localhost:4430/');
@@ -10,9 +11,7 @@ test('homepage has Playwright in title and get started link linking to the intro
   await expect(page).toHaveURL('https://localhost:4430/products/list.php?category_id=6');
   await page.getByRole('button', { name: 'カゴに入れる' }).click();
   await page.locator('.amazonpay-button-view1').first().click();
-  await page.getByLabel('Eメールアドレス').fill(process.env.SANDBOX_BUYER_ACCOUNT);
-  await page.getByLabel('パスワード').fill(process.env.SANDBOX_BUYER_PASSWORD);
-  await page.getByRole('button', { name: 'ログイン' }).click();
+  await signInToAmazon(page, process.env.SANDBOX_BUYER_ACCOUNT as string, process.env.SANDBOX_BUYER_PASSWORD as string);
   // await expect(page.locator('.maxo-bn-singnin-txt-block')).toHaveText('Amazonアカウントでログインしています');
   // await page.waitForTimeout(1000);
   // await page.locator('input[type="submit"]').first().click();

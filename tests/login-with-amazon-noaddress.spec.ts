@@ -1,5 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import { execFileSync } from 'child_process';
+import { signInToAmazon } from './amazon';
 
 // 請求先住所 (支払い方法) のない Amazon サンドボックスアカウントで,
 // 住所のない会員が作られないことを確かめる (aka-bane/aka-bane.com#273).
@@ -22,12 +23,6 @@ const countCustomers = (): number => {
   return Number(out.toString().trim());
 };
 
-const signInToAmazon = async (page: Page) => {
-  await page.getByLabel('Eメールアドレス').fill(account as string);
-  await page.getByLabel('パスワード').fill(password as string);
-  await page.getByRole('button', { name: 'ログイン' }).click();
-};
-
 const addToCart = async (page: Page) => {
   await page.goto('https://localhost:4430/');
   await page.getByRole('heading', { name: 'おなべ' }).getByRole('link', { name: 'おなべ' }).click();
@@ -47,7 +42,7 @@ test('住所のない Amazon アカウントでは購入手続きの Amazon ロ�
   await addToCart(page);
   await page.getByRole('button', { name: '購入手続きへ' }).click();
   await page.locator('.amazonpay-button-view1').click();
-  await signInToAmazon(page);
+  await signInToAmazon(page, account as string, password as string);
 
   await expect(page).toHaveURL(/^https:\/\/localhost:4430\/shopping\//, { timeout: 60000 });
   await expectLoginRejected(page);
@@ -58,7 +53,7 @@ test('住所のない Amazon アカウントではマイページの Amazon ロ�
   const before = countCustomers();
   await page.goto('https://localhost:4430/mypage/login.php');
   await page.locator('.amazonpay-button-view1').click();
-  await signInToAmazon(page);
+  await signInToAmazon(page, account as string, password as string);
 
   await expect(page).toHaveURL(/^https:\/\/localhost:4430\/mypage\//, { timeout: 60000 });
   await expectLoginRejected(page);
@@ -69,7 +64,7 @@ test('住所のない Amazon アカウントではカートの Amazon Pay ボタ
   const before = countCustomers();
   await addToCart(page);
   await page.locator('.amazonpay-button-view1').first().click();
-  await signInToAmazon(page);
+  await signInToAmazon(page, account as string, password as string);
 
   // 住所と支払い方法がないので, Amazon のチェックアウト画面が住所の登録を求める
   await page.waitForURL(/^https:\/\/payments\.amazon\.co\.jp\/checkout/, { timeout: 60000 });
