@@ -310,8 +310,61 @@ class SC_Helper_AmazonPayTest extends TestCase
         $this->assertSame([], SC_Helper_AmazonPay::parseBuyerResponse([
             'status' => 400,
             'response' => json_encode(['reasonCode' => 'InvalidParameterValue', 'message' => 'The value provided for buyerToken is invalid.']),
+            'request_id' => 'a1b2c3d4-0000-0000-0000-000000000000',
         ]));
-        $this->assertSame(['Failed to get buyer: status=400, reasonCode=InvalidParameterValue'], GC_Utils_Ex::$logs);
+        $this->assertSame([
+            'Failed to get buyer: status=400, reasonCode=InvalidParameterValue, message=The value provided for buyerToken is invalid., requestId=a1b2c3d4-0000-0000-0000-000000000000',
+        ], GC_Utils_Ex::$logs);
+    }
+
+    /**
+     * message に送った buyerToken が入っていても, ログには残さない.
+     */
+    public function testParseBuyerResponseMasksTokenInMessage(): void
+    {
+        $token = 'eyJ6aXAiOiJERUYiLCJlbmMiOiJBMjU2R0NNIn0.j9Gcz7RoOKpa5_gy1DW8.8GfBxIyYB0yyqMVZ.vmMtseMZejJr6PSu-Bje.0KoSrhz5IClYsbcAjWX9Aw';
+
+        SC_Helper_AmazonPay::parseBuyerResponse([
+            'status' => 400,
+            'response' => json_encode(['reasonCode' => 'InvalidParameterValue', 'message' => "The value '".$token."' provided for\nbuyerToken is invalid."]),
+        ]);
+
+        $this->assertSame([
+            "Failed to get buyer: status=400, reasonCode=InvalidParameterValue, message=The value '<TOKEN>' provided for buyerToken is invalid., requestId=",
+        ], GC_Utils_Ex::$logs);
+    }
+
+    public function testVerifyBuyerResponseReturnsBuyer(): void
+    {
+        $buyer = self::buyer();
+
+        $this->assertSame($buyer, SC_Helper_AmazonPay::verifyBuyerResponse([
+            'status' => 200,
+            'response' => json_encode($buyer),
+        ]));
+    }
+
+    /**
+     * getBuyer が失敗したときは, メールアドレスとパスワードのログインエラーではなく, Amazon アカウントでのログインの案内を表示する.
+     */
+    public function testVerifyBuyerResponseShowsErrorOnFailure(): void
+    {
+        try {
+            SC_Helper_AmazonPay::verifyBuyerResponse([
+                'status' => 400,
+                'response' => json_encode(['reasonCode' => 'InvalidParameterValue', 'message' => 'invalid']),
+            ]);
+            $this->fail('エラー画面が表示されていない');
+        } catch (SiteErrorException $e) {
+            $this->assertSame(FREE_ERROR_MSG, $e->getCode());
+            $this->assertSame(
+                'Amazon アカウントの情報を取得できなかったため、Amazon アカウントでのログインを続けられません。<br />'
+                .'Amazon アカウントに登録されている住所をご確認のうえ再度お試しいただくか、Amazon Pay 以外の方法をご利用ください。',
+                $e->getMessage()
+            );
+        }
+
+        $this->assertSame(['Failed to get buyer: status=400, reasonCode=InvalidParameterValue, message=invalid, requestId='], GC_Utils_Ex::$logs);
     }
 
     public static function incompleteBuyerResponseProvider(): array
