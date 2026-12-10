@@ -1,8 +1,8 @@
 diff --git a/data/Smarty/templates/admin/order/edit.tpl b/data/Smarty/templates/admin/order/edit.tpl
-index 35a9b8c..c9af303 100644
+index d3b6ca8..c3912a2 100644
 --- a/data/Smarty/templates/admin/order/edit.tpl
 +++ b/data/Smarty/templates/admin/order/edit.tpl
-@@ -768,7 +768,14 @@
+@@ -770,7 +770,14 @@
                      </select>
                  </td>
              </tr>
@@ -17,9 +17,9 @@ index 35a9b8c..c9af303 100644
 +            <!--{/if}-->
              <!--{if !empty($arrForm.payment_info)}-->
              <tr>
-                 <th><!--{$arrForm.payment_type}-->情報</th>
+                 <th><!--{$arrForm.payment_type|h}-->情報</th>
 diff --git a/data/Smarty/templates/default/cart/index.tpl b/data/Smarty/templates/default/cart/index.tpl
-index 657b889..127525d 100644
+index dc18013..96661a8 100644
 --- a/data/Smarty/templates/default/cart/index.tpl
 +++ b/data/Smarty/templates/default/cart/index.tpl
 @@ -167,6 +167,9 @@
@@ -40,10 +40,10 @@ index 657b889..127525d 100644
 +    <!--{include $tpl_cart_button}-->
 +<!--{/if}-->
 diff --git a/data/Smarty/templates/default/mypage/login.tpl b/data/Smarty/templates/default/mypage/login.tpl
-index c68babc..82f7aeb 100644
+index cae10b3..fce5e50 100644
 --- a/data/Smarty/templates/default/mypage/login.tpl
 +++ b/data/Smarty/templates/default/mypage/login.tpl
-@@ -31,6 +31,8 @@
+@@ -70,6 +70,8 @@
              <input type="hidden" name="url" value="<!--{$smarty.server.REQUEST_URI|h}-->" />
  
              <div class="login_area">
@@ -51,8 +51,8 @@ index c68babc..82f7aeb 100644
 +                <div id="AmazonLoginButton" style="width:400px;height:45px; margin:10px auto"></div>
                  <h3>会員登録がお済みのお客様</h3>
                  <p class="inputtext">会員の方は、登録時に入力されたメールアドレスとパスワードでログインしてください。</p>
-                 <div class="inputbox">
-@@ -91,3 +93,6 @@
+                 <div id="login_error_area" class="attention" style="margin-bottom: 10px;<!--{if !$arrErr.login}--> display: none;<!--{/if}-->"><!--{$arrErr.login|h|nl2br}--></div>
+@@ -131,3 +133,6 @@
          </form>
      </div>
  </div>
@@ -60,7 +60,7 @@ index c68babc..82f7aeb 100644
 +    <!--{include $tpl_mypage_login_button}-->
 +<!--{/if}-->
 diff --git a/data/Smarty/templates/default/shopping/complete.tpl b/data/Smarty/templates/default/shopping/complete.tpl
-index 2dd78a8..22da5f0 100644
+index c1636ef..10cbe9b 100644
 --- a/data/Smarty/templates/default/shopping/complete.tpl
 +++ b/data/Smarty/templates/default/shopping/complete.tpl
 @@ -63,8 +63,17 @@
@@ -82,7 +82,7 @@ index 2dd78a8..22da5f0 100644
 +  };
 +</script>
 diff --git a/data/Smarty/templates/default/shopping/confirm.tpl b/data/Smarty/templates/default/shopping/confirm.tpl
-index edc5ae1..5d5315b 100644
+index a674c27..00278e7 100644
 --- a/data/Smarty/templates/default/shopping/confirm.tpl
 +++ b/data/Smarty/templates/default/shopping/confirm.tpl
 @@ -60,7 +60,11 @@
@@ -148,10 +148,10 @@ index edc5ae1..5d5315b 100644
 +    <!--{include file=`$tpl_checkout_button` suffix="2"}-->
 +<!--{/if}-->
 diff --git a/data/Smarty/templates/default/shopping/index.tpl b/data/Smarty/templates/default/shopping/index.tpl
-index 169d7b6..6b43611 100644
+index 0f7e922..f19fe11 100644
 --- a/data/Smarty/templates/default/shopping/index.tpl
 +++ b/data/Smarty/templates/default/shopping/index.tpl
-@@ -28,6 +28,8 @@
+@@ -67,6 +67,8 @@
              <input type="hidden" name="mode" value="login" />
  
              <div class="login_area">
@@ -159,8 +159,8 @@ index 169d7b6..6b43611 100644
 +                <div id="AmazonLoginButton" style="width:400px;height:45px; margin:10px auto"></div>
                  <h3>会員登録がお済みのお客様</h3>
                  <p class="inputtext">会員の方は、登録時に入力されたメールアドレスとパスワードでログインしてください。</p>
-                 <div class="inputbox">
-@@ -106,3 +108,6 @@
+                 <div id="login_error_area" class="attention" style="margin-bottom: 10px;<!--{if !$arrErr.login}--> display: none;<!--{/if}-->"><!--{$arrErr.login|h|nl2br}--></div>
+@@ -146,3 +148,6 @@
          </div>
      </div>
  </div>
@@ -168,7 +168,7 @@ index 169d7b6..6b43611 100644
 +    <!--{include $tpl_cart_login_button}-->
 +<!--{/if}-->
 diff --git a/data/Smarty/templates/default/shopping/payment.tpl b/data/Smarty/templates/default/shopping/payment.tpl
-index 33c8099..c68f0b5 100644
+index 6b9ad2a..299d3c4 100644
 --- a/data/Smarty/templates/default/shopping/payment.tpl
 +++ b/data/Smarty/templates/default/shopping/payment.tpl
 @@ -179,6 +179,15 @@
@@ -197,10 +197,10 @@ index 33c8099..c68f0b5 100644
                  </table>
              </div>
 diff --git a/data/Smarty/templates/sphone/cart/index.tpl b/data/Smarty/templates/sphone/cart/index.tpl
-index 6d6859e..dd2d8c2 100644
+index 08f66de..5e800cf 100644
 --- a/data/Smarty/templates/sphone/cart/index.tpl
 +++ b/data/Smarty/templates/sphone/cart/index.tpl
-@@ -149,6 +149,9 @@
+@@ -145,6 +145,9 @@
                              <div class="btn_area_btm">
                                  <input type="submit" value="ご購入手続きへ" name="confirm" class="btn data-role-none" />
                              </div>
@@ -210,7 +210,7 @@ index 6d6859e..dd2d8c2 100644
                          <!--{/if}-->
                      </div><!-- /.formBox -->
                  </form>
-@@ -164,5 +167,7 @@
+@@ -160,5 +163,7 @@
  </section>
  
  <!--{include file= 'frontparts/search_area.tpl'}-->
@@ -220,7 +220,7 @@ index 6d6859e..dd2d8c2 100644
 +<!--{/if}-->
  <!--▲コンテンツここまで -->
 diff --git a/data/Smarty/templates/sphone/mypage/login.tpl b/data/Smarty/templates/sphone/mypage/login.tpl
-index 9515bb2..eaee9eb 100644
+index d70ad6a..a0582c1 100644
 --- a/data/Smarty/templates/sphone/mypage/login.tpl
 +++ b/data/Smarty/templates/sphone/mypage/login.tpl
 @@ -89,9 +89,14 @@
@@ -240,7 +240,7 @@ index 9515bb2..eaee9eb 100644
  
  <!--▲コンテンツここまで -->
 diff --git a/data/Smarty/templates/sphone/shopping/confirm.tpl b/data/Smarty/templates/sphone/shopping/confirm.tpl
-index 1e6943c..2886701 100644
+index 328b262..8876ea1 100644
 --- a/data/Smarty/templates/sphone/shopping/confirm.tpl
 +++ b/data/Smarty/templates/sphone/shopping/confirm.tpl
 @@ -195,6 +195,7 @@
@@ -262,16 +262,16 @@ index 1e6943c..2886701 100644
                          <em>その他お問い合わせ：</em><br />
 @@ -288,7 +289,11 @@
                  <!--{if $use_module}-->
-                     <li><a rel="external" href="javascript:void(document.form1.submit());" class="btn">次へ</a></li>
+                     <li><a href="javascript:void(document.form1.submit());" class="btn">次へ</a></li>
                  <!--{else}-->
--                    <li><a rel="external" href="javascript:void(document.form1.submit());" class="btn">ご注文完了ページへ</a></li>
+-                    <li><a href="javascript:void(document.form1.submit());" class="btn">ご注文完了ページへ</a></li>
 +                    <!--{if $renderAmazonPayButton}-->
 +                        <li><div style="width:400px;height:45px; margin:10px auto" id="AmazonPayButton1"></div></li>
 +                    <!--{else}-->
-+                        <li><a rel="external" href="javascript:void(document.form1.submit());" class="btn">ご注文完了ページへ</a></li>
++                        <li><a href="javascript:void(document.form1.submit());" class="btn">ご注文完了ページへ</a></li>
 +                    <!--{/if}-->
                  <!--{/if}-->
-                 <li><a rel="external" href="./payment.php" class="btn_back">戻る</a></li>
+                 <li><a href="./payment.php" class="btn_back">戻る</a></li>
              </ul>
 @@ -299,4 +304,18 @@
  
@@ -293,10 +293,10 @@ index 1e6943c..2886701 100644
 +    <!--{include file=`$tpl_checkout_button` suffix="1"}-->
 +<!--{/if}-->
 diff --git a/data/Smarty/templates/sphone/shopping/index.tpl b/data/Smarty/templates/sphone/shopping/index.tpl
-index fab7197..ed72a6f 100644
+index 6f802d6..584b4e6 100644
 --- a/data/Smarty/templates/sphone/shopping/index.tpl
 +++ b/data/Smarty/templates/sphone/shopping/index.tpl
-@@ -88,8 +88,13 @@
+@@ -97,8 +97,13 @@
              </nav>
              <p class="message">会員登録をすると便利なMyページをご利用いただけます。</p>
          </div>
@@ -312,7 +312,7 @@ index fab7197..ed72a6f 100644
  <!--{include file= 'frontparts/search_area.tpl'}-->
  
 diff --git a/data/Smarty/templates/sphone/shopping/payment.tpl b/data/Smarty/templates/sphone/shopping/payment.tpl
-index 6abe5d5..f6e1863 100644
+index d3c3fef..da1a286 100644
 --- a/data/Smarty/templates/sphone/shopping/payment.tpl
 +++ b/data/Smarty/templates/sphone/shopping/payment.tpl
 @@ -157,6 +157,15 @@
@@ -340,20 +340,32 @@ index 6abe5d5..f6e1863 100644
              </ul>
          </section>
  
+diff --git a/data/class/SC_View.php b/data/class/SC_View.php
+index 630fcf1..fffea9e 100644
+--- a/data/class/SC_View.php
++++ b/data/class/SC_View.php
+@@ -81,6 +81,7 @@ class SC_View
+         $this->_smarty->registerPlugin('modifier', 'preg_match', 'preg_match');
+         $this->_smarty->registerPlugin('modifier', 'unserialize', 'unserialize');
+         $this->_smarty->registerPlugin('modifier', 'realpath', 'realpath');
++        $this->_smarty->registerPlugin('modifier', 'constant', 'constant');
+         // XXX register_function で登録すると if で使用できないのではないか？
+         $this->_smarty->registerPlugin('function', 'sfIsHTTPS', ['SC_Utils_Ex', 'sfIsHTTPS']);
+         $this->_smarty->registerPlugin('function', 'sfSetErrorStyle', ['SC_Utils_Ex', 'sfSetErrorStyle']);
 diff --git a/data/class/pages/admin/order/LC_Page_Admin_Order_Edit.php b/data/class/pages/admin/order/LC_Page_Admin_Order_Edit.php
-index b7c80c3..7ff26f9 100644
+index 4b70c1a..4b03153 100644
 --- a/data/class/pages/admin/order/LC_Page_Admin_Order_Edit.php
 +++ b/data/class/pages/admin/order/LC_Page_Admin_Order_Edit.php
-@@ -393,6 +393,7 @@ class LC_Page_Admin_Order_Edit extends LC_Page_Admin_Order_Ex
-         $objFormParam->addParam('お支払い方法', 'payment_id', INT_LEN, 'n', array('EXIST_CHECK', 'MAX_LENGTH_CHECK', 'NUM_CHECK'));
-         $objFormParam->addParam('対応状況', 'status', INT_LEN, 'n', array('EXIST_CHECK', 'MAX_LENGTH_CHECK', 'NUM_CHECK'));
+@@ -398,6 +398,7 @@ class LC_Page_Admin_Order_Edit extends LC_Page_Admin_Order_Ex
+         $objFormParam->addParam('お支払い方法', 'payment_id', INT_LEN, 'n', ['EXIST_CHECK', 'MAX_LENGTH_CHECK', 'NUM_CHECK']);
+         $objFormParam->addParam('対応状況', 'status', INT_LEN, 'n', ['EXIST_CHECK', 'MAX_LENGTH_CHECK', 'NUM_CHECK']);
          $objFormParam->addParam('お支払方法名称', 'payment_method');
 +        $objFormParam->addParam('AmazonリファレンスID', 'memo05');
  
          // 受注詳細情報
-         $objFormParam->addParam('商品種別ID', 'product_type_id', INT_LEN, 'n', array('EXIST_CHECK', 'MAX_LENGTH_CHECK', 'NUM_CHECK'), '0');
+         $objFormParam->addParam('商品種別ID', 'product_type_id', INT_LEN, 'n', ['EXIST_CHECK', 'MAX_LENGTH_CHECK', 'NUM_CHECK'], '0');
 diff --git a/data/class/pages/cart/LC_Page_Cart.php b/data/class/pages/cart/LC_Page_Cart.php
-index 102ab10..141d8de 100644
+index 856625f..a3ddd0b 100644
 --- a/data/class/pages/cart/LC_Page_Cart.php
 +++ b/data/class/pages/cart/LC_Page_Cart.php
 @@ -215,6 +215,16 @@ class LC_Page_Cart extends LC_Page_Ex
@@ -374,13 +386,13 @@ index 102ab10..141d8de 100644
  
      /**
 diff --git a/data/class/pages/mypage/LC_Page_AbstractMypage.php b/data/class/pages/mypage/LC_Page_AbstractMypage.php
-index 58a48f1..77a7f20 100755
+index 30ec0d3..503a9e6 100755
 --- a/data/class/pages/mypage/LC_Page_AbstractMypage.php
 +++ b/data/class/pages/mypage/LC_Page_AbstractMypage.php
-@@ -98,6 +98,24 @@ class LC_Page_AbstractMypage extends LC_Page_Ex
+@@ -97,6 +97,24 @@ class LC_Page_AbstractMypage extends LC_Page_Ex
              }
-             $this->tpl_title        = 'MYページ(ログイン)';
-             $this->tpl_mainpage     = 'mypage/login.tpl';
+             $this->tpl_title = 'MYページ(ログイン)';
+             $this->tpl_mainpage = 'mypage/login.tpl';
 +
 +            $objAmazonPay = new SC_Helper_AmazonPay();
 +            $this->payload = SC_Helper_AmazonPay::generatePayloadByLogin(HTTPS_URL.'mypage/login.php');
@@ -400,13 +412,13 @@ index 58a48f1..77a7f20 100755
 +                SC_Response_Ex::actionExit();
 +            }
          } else {
-             //マイページ会員情報表示用共通処理
-             $this->tpl_login     = true;
+             // マイページ会員情報表示用共通処理
+             $this->tpl_login = true;
 diff --git a/data/class/pages/shopping/LC_Page_Shopping.php b/data/class/pages/shopping/LC_Page_Shopping.php
-index 0ebf40b..babf26a 100644
+index a1519d7..77acdd2 100644
 --- a/data/class/pages/shopping/LC_Page_Shopping.php
 +++ b/data/class/pages/shopping/LC_Page_Shopping.php
-@@ -248,6 +248,27 @@ class LC_Page_Shopping extends LC_Page_Ex
+@@ -293,6 +293,27 @@ class LC_Page_Shopping extends LC_Page_Ex
                  } else {
                      // 通常はログインページ
                      $this->lfInitLoginFormParam($objFormParam);
@@ -435,7 +447,7 @@ index 0ebf40b..babf26a 100644
  
                  $this->setFormParams($objFormParam, $objPurchase, $this->tpl_uniqid);
 diff --git a/data/class/pages/shopping/LC_Page_Shopping_Confirm.php b/data/class/pages/shopping/LC_Page_Shopping_Confirm.php
-index eacb1bc..9756465 100644
+index b3bb0e4..e1065d2 100644
 --- a/data/class/pages/shopping/LC_Page_Shopping_Confirm.php
 +++ b/data/class/pages/shopping/LC_Page_Shopping_Confirm.php
 @@ -139,6 +139,7 @@ class LC_Page_Shopping_Confirm extends LC_Page_Ex
@@ -446,7 +458,7 @@ index eacb1bc..9756465 100644
  
          switch ($this->getMode()) {
              // 前のページに戻る
-@@ -166,6 +167,9 @@ class LC_Page_Shopping_Confirm extends LC_Page_Ex
+@@ -169,6 +170,9 @@ class LC_Page_Shopping_Confirm extends LC_Page_Ex
                      $objPurchase->completeOrder(ORDER_PENDING);
  
                      SC_Response_Ex::sendRedirect(SHOPPING_MODULE_URLPATH);
@@ -456,10 +468,11 @@ index eacb1bc..9756465 100644
                  // 購入完了ページ
                  } else {
                      $objPurchase->completeOrder(ORDER_NEW);
-@@ -179,5 +183,13 @@ class LC_Page_Shopping_Confirm extends LC_Page_Ex
+@@ -181,5 +185,14 @@ class LC_Page_Shopping_Confirm extends LC_Page_Ex
+             default:
                  break;
          }
- 
++
 +        if ($this->arrForm['payment_id'] == SC_Helper_AmazonPay::PAYMENT_ID && empty($this->arrForm['memo07'])) {
 +            $this->renderAmazonPayButton = true;
 +            $amazonpay_config = SC_Helper_AmazonPay::getConfig();
