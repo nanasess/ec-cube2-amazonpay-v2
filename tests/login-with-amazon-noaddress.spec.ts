@@ -85,27 +85,26 @@ test('住所のない Amazon アカウントではカートの Amazon Pay ボタ
   console.log(`Amazon checkout: ${new URL(page.url()).hostname}${new URL(page.url()).pathname} headings=${JSON.stringify(headings)}`);
   await expect(page).not.toHaveURL(/^https:\/\/localhost:4430\//);
 
-  // 支払い方法の欄に何が出ているか, 次へ を押せるかをログに出す (メールアドレスは伏せる)
-  const lines = (await page.locator('body').innerText())
-    .split('\n')
-    .map((line) => line.replace(/\S+@\S+/g, '***').trim())
-    .filter((line) => /支払|カード|追加|登録|エラー|できません/.test(line))
-    .slice(0, 20);
-  const next = page.getByRole('button', { name: '次へ' });
-  const nextCount = await next.count();
-  const nextEnabled = nextCount > 0 ? await next.first().isEnabled() : false;
-  console.log(`Amazon checkout: next=${nextCount} enabled=${nextEnabled} lines=${JSON.stringify(lines)}`);
+  // 住所がないので, Amazon は住所の登録を求める
+  await expect(page.getByText('住所を追加').first()).toBeVisible();
 
-  // 次へ を押せても, お店に戻らず会員も作られないことを確かめる
-  if (nextEnabled) {
-    await next.first().click();
+  // 続行のボタンを押せるかをログに出す. 押せる場合は押して, お店に戻らないことを確かめる
+  const buttons = page.getByRole('button');
+  const states: string[] = [];
+  for (let i = 0; i < await buttons.count(); i++) {
+    const button = buttons.nth(i);
+    if (!(await button.isVisible())) {
+      continue;
+    }
+    const name = (await button.innerText()).replace(/\S+@\S+/g, '***').replace(/\s+/g, ' ').trim();
+    states.push(`${name}:${(await button.isEnabled()) ? 'enabled' : 'disabled'}`);
+  }
+  console.log(`Amazon checkout buttons: ${JSON.stringify(states)}`);
+  const proceed = page.getByRole('button', { name: /続行|次へ|注文/ });
+  if (await proceed.count() > 0 && await proceed.first().isEnabled()) {
+    await proceed.first().click();
     await page.waitForTimeout(15000);
-    const after = (await page.locator('body').innerText())
-      .split('\n')
-      .map((line) => line.replace(/\S+@\S+/g, '***').trim())
-      .filter((line) => /支払|カード|追加|登録|エラー|できません/.test(line))
-      .slice(0, 20);
-    console.log(`Amazon checkout after next: ${new URL(page.url()).hostname}${new URL(page.url()).pathname} lines=${JSON.stringify(after)}`);
+    console.log(`Amazon checkout after proceed: ${new URL(page.url()).hostname}${new URL(page.url()).pathname}`);
     await expect(page).not.toHaveURL(/^https:\/\/localhost:4430\//);
   }
   expect(countCustomers()).toBe(before);
