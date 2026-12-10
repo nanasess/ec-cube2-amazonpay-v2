@@ -549,6 +549,17 @@ class SC_Helper_AmazonPay
         return !is_string($value) || trim($value) === '';
     }
 
+    /**
+     * 文字列に含まれる buyerToken などのトークン (JWT / JWE の形式) を伏せ, 1 行に収める.
+     */
+    private static function maskToken(string $value): string
+    {
+        $masked = preg_replace('/eyJ[A-Za-z0-9_\-]*(?:\.[A-Za-z0-9_\-]*){2,4}/', '<TOKEN>', $value);
+        $masked = preg_replace('/\s+/', ' ', (string) $masked);
+
+        return mb_substr((string) $masked, 0, 500, 'UTF-8');
+    }
+
     public static function log($message): void
     {
         GC_Utils_Ex::gfPrintLog($message, self::LOG_FILE);
@@ -652,9 +663,13 @@ class SC_Helper_AmazonPay
         $response = json_decode((string) ($result['response'] ?? ''), true);
 
         if ($status !== 200) {
-            // 個人情報は含まれないが, 応答全体ではなく理由のコードだけを記録する
+            // 理由を調べられるよう, reasonCode と message, Amazon Pay に問い合わせるときの request_id を記録する.
+            // 応答全体は記録しない. message に送った buyerToken が入ることがあるため伏せる
             $reasonCode = is_array($response) && is_string($response['reasonCode'] ?? null) ? $response['reasonCode'] : '';
-            self::log('Failed to get buyer: status='.var_export($status, true).', reasonCode='.$reasonCode);
+            $message = is_array($response) && is_string($response['message'] ?? null) ? self::maskToken($response['message']) : '';
+            $requestId = is_string($result['request_id'] ?? null) ? $result['request_id'] : '';
+            self::log('Failed to get buyer: status='.var_export($status, true).', reasonCode='.$reasonCode
+                .', message='.$message.', requestId='.$requestId);
 
             return [];
         }

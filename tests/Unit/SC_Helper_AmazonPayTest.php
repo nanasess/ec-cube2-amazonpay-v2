@@ -310,8 +310,28 @@ class SC_Helper_AmazonPayTest extends TestCase
         $this->assertSame([], SC_Helper_AmazonPay::parseBuyerResponse([
             'status' => 400,
             'response' => json_encode(['reasonCode' => 'InvalidParameterValue', 'message' => 'The value provided for buyerToken is invalid.']),
+            'request_id' => 'a1b2c3d4-0000-0000-0000-000000000000',
         ]));
-        $this->assertSame(['Failed to get buyer: status=400, reasonCode=InvalidParameterValue'], GC_Utils_Ex::$logs);
+        $this->assertSame([
+            'Failed to get buyer: status=400, reasonCode=InvalidParameterValue, message=The value provided for buyerToken is invalid., requestId=a1b2c3d4-0000-0000-0000-000000000000',
+        ], GC_Utils_Ex::$logs);
+    }
+
+    /**
+     * message に送った buyerToken が入っていても, ログには残さない.
+     */
+    public function testParseBuyerResponseMasksTokenInMessage(): void
+    {
+        $token = 'eyJ6aXAiOiJERUYiLCJlbmMiOiJBMjU2R0NNIn0.j9Gcz7RoOKpa5_gy1DW8.8GfBxIyYB0yyqMVZ.vmMtseMZejJr6PSu-Bje.0KoSrhz5IClYsbcAjWX9Aw';
+
+        SC_Helper_AmazonPay::parseBuyerResponse([
+            'status' => 400,
+            'response' => json_encode(['reasonCode' => 'InvalidParameterValue', 'message' => "The value '".$token."' provided for\nbuyerToken is invalid."]),
+        ]);
+
+        $this->assertSame([
+            "Failed to get buyer: status=400, reasonCode=InvalidParameterValue, message=The value '<TOKEN>' provided for buyerToken is invalid., requestId=",
+        ], GC_Utils_Ex::$logs);
     }
 
     public static function incompleteBuyerResponseProvider(): array
