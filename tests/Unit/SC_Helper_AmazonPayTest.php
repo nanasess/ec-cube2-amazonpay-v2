@@ -302,7 +302,7 @@ class SC_Helper_AmazonPayTest extends TestCase
     }
 
     /**
-     * 不正な buyerToken (本番で buyerToken が URL に 2 重に付いた例) では, エラーの JSON が返る.
+     * getBuyer API が失敗すると (不正・期限切れの buyerToken など), エラーの JSON が返る.
      * 空の配列を返さないと, 呼び出し側が buyerId のない購入者で registerCustomer() を呼び TypeError になる.
      */
     public function testParseBuyerResponseReturnsEmptyOnError(): void
