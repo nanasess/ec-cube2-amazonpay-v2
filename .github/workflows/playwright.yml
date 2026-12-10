@@ -53,6 +53,9 @@ jobs:
         FORCE_COLOR: 1
         SANDBOX_BUYER_ACCOUNT: ${{ secrets.SANDBOX_BUYER_ACCOUNT }}
         SANDBOX_BUYER_PASSWORD: ${{ secrets.SANDBOX_BUYER_PASSWORD }}
+        # 請求先住所 (支払い方法) のないアカウント. tests/login-with-amazon-noaddress.spec.ts で使う
+        SANDBOX_NOADDRESS_BUYER_ACCOUNT: ${{ secrets.SANDBOX_NOADDRESS_BUYER_ACCOUNT }}
+        SANDBOX_NOADDRESS_BUYER_PASSWORD: ${{ secrets.SANDBOX_NOADDRESS_BUYER_PASSWORD }}
       run: yarn playwright test
     - name: Show container logs
       if: failure()
